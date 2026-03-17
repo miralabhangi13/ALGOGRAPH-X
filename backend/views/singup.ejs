@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include("includes/flash") %>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - ALGOGRAPH X</title>
+    <style>
+        /* Base Theme & Resets */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: #050510;
+            background-image: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #050510 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        /* Top Title */
+        .main-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            background: linear-gradient(90deg, #00ff87, #60efff, #b026ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 135, 0.3);
+            text-align: center;
+        }
+
+        /* Auth Container - Split Layout */
+        .auth-container {
+            display: flex;
+            width: 1100px;
+            max-width: 95vw;
+            height: 650px;
+            background: rgba(15, 12, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(176, 38, 255, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        /* Left Side (Sign Up Form) */
+        .auth-form-section {
+            width: 450px;
+            background: rgba(10, 8, 20, 0.8);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+        
+        .logo { font-size: 1.5rem; font-weight: bold; display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+        .logo-icon { color: #00ff87; font-size: 1.8rem; text-shadow: 0 0 10px #00ff87; }
+        
+        .auth-form-section h2 { margin-bottom: 0.5rem; font-size: 1.5rem; }
+        .auth-form-section p.subtitle { color: #aaa; font-size: 0.9rem; margin-bottom: 2rem; }
+        
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; font-size: 0.85rem; margin-bottom: 0.5rem; color: #ccc; }
+        
+        .form-control {
+            width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #333;
+            background: #111; color: white; outline: none; transition: border-color 0.3s;
+        }
+        .form-control:focus { border-color: #00ff87; box-shadow: 0 0 8px rgba(0, 255, 135, 0.2); }
+        
+        /* Two-column row for first/last name if needed, or just grouped inputs */
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+
+        .btn-submit {
+            width: 100%; padding: 14px; margin-top: 1.5rem; border: none; border-radius: 6px;
+            background: linear-gradient(90deg, #b026ff, #ff30c5);
+            color: white; font-weight: bold; font-size: 1.1rem; cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 48, 197, 0.4);
+            transition: filter 0.3s, transform 0.1s;
+        }
+        .btn-submit:hover { filter: brightness(1.2); }
+        .btn-submit:active { transform: scale(0.98); }
+
+        .auth-links { text-align: center; margin-top: 2rem; font-size: 0.9rem; color: #aaa; }
+        .auth-links a { color: #00ff87; text-decoration: none; font-weight: bold; transition: text-shadow 0.3s; }
+        .auth-links a:hover { text-shadow: 0 0 8px #00ff87; }
+
+        /* Right Side (Canvas Graphic) */
+        .auth-graphic-section {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, rgba(176, 38, 255, 0.05) 0%, transparent 70%);
+        }
+        canvas { width: 100%; height: 100%; display: block; position: absolute; top: 0; left: 0; }
+        
+        /* Overlay text on graphic */
+        .graphic-text {
+            position: relative; z-index: 10; text-align: center; pointer-events: none;
+            background: rgba(5, 5, 16, 0.7); padding: 2rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .graphic-text h3 { font-size: 2rem; color: #fff; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        .graphic-text p { color: #00ff87; font-size: 1.1rem; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <h1 class="main-title">ALGOGRAPH X</h1>
+
+    <div class="auth-container">
+        
+        <aside class="auth-form-section">
+            <div class="logo">
+                <span class="logo-icon">◆</span> Graph Visualizer
+            </div>
+            <h2>Create Account</h2>
+            <p class="subtitle">Join to start visualizing algorithms.</p>
+            
+            <form action="/signup" method="POST">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="Choose a username" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Create a strong password" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Sign Up</button>
+            </form>
+
+            <div class="auth-links">
+                Already have an account? <a href="/dashboard">Log in here</a>
+            </div>
+        </aside>
+
+        <main class="auth-graphic-section">
+            <canvas id="networkCanvas"></canvas>
+            
+            <div class="graphic-text">
+                <h3>Visualize. Learn. Master.</h3>
+                <p>O(V + E) has never looked this good.</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('networkCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resize() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Node positions adjusted to fit the right-side panel
+        const nodes = [
+            { x: 100, y: 150, color: '#00ff87' }, 
+            { x: 250, y: 80,  color: '#ff30c5' }, 
+            { x: 400, y: 180, color: '#00ff87' }, 
+            { x: 150, y: 300, color: '#ff30c5' },
+            { x: 300, y: 280, color: '#00ff87' },
+            { x: 480, y: 320, color: '#00d2ff' }, // Added a blue node for variety
+            { x: 200, y: 450, color: '#00ff87' },
+            { x: 380, y: 480, color: '#ff30c5' },
+            { x: 550, y: 150, color: '#00ff87' }
+        ];
+
+        const edges = [
+            [0, 1], [0, 3], [1, 2], [1, 4], [2, 5], [3, 4], 
+            [3, 6], [4, 5], [4, 7], [5, 8], [6, 7], [7, 5]
+        ];
+
+        function drawGraph() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Lines
+            ctx.lineWidth = 2;
+            edges.forEach(edge => {
+                const start = nodes[edge[0]];
+                const end = nodes[edge[1]];
+                
+                const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+                grad.addColorStop(0, start.color);
+                grad.addColorStop(1, end.color);
+                
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.lineTo(end.x, end.y);
+                ctx.strokeStyle = grad;
+                ctx.globalAlpha = 0.4; // Slightly more transparent so text stands out
+                ctx.stroke();
+            });
+
+            // Draw Nodes
+            ctx.globalAlpha = 1.0;
+            nodes.forEach(node => {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 10, 0, Math.PI * 2); 
+                ctx.fillStyle = node.color;
+                ctx.shadowColor = node.color;
+                ctx.shadowBlur = 20;
+                ctx.fill();
+            });
+        }
+
+        drawGraph();
+    </script>
+</body>
+</html>

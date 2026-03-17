@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <%- include("includes/flash") %>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithms - ALGOGRAPH X</title>
+    <style>
+        /* Base Theme (Same as your dashboard) */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: #050510;
+            background-image: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #050510 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        .main-title {
+            font-size: 2.5rem; font-weight: bold; margin-bottom: 2rem;
+            background: linear-gradient(90deg, #00ff87, #60efff, #b026ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 135, 0.3);
+        }
+
+        .app-container {
+            display: flex; width: 1300px; max-width: 95vw; height: 750px;
+            background: rgba(15, 12, 30, 0.6); border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px; box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(176, 38, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Sidebar Styling (Simplified for brevity) */
+        .sidebar { width: 320px; background: rgba(10, 8, 20, 0.8); border-right: 1px solid rgba(255, 255, 255, 0.05); padding: 2.5rem 2rem; border-radius: 12px 0 0 12px; }
+        .logo { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 10px; margin-bottom: 3rem; }
+        .logo-icon { color: #00ff87; font-size: 1.5rem; text-shadow: 0 0 10px #00ff87; }
+        
+        /* Main Content Area */
+        .content { flex: 1; display: flex; flex-direction: column; position: relative; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 2rem 3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; font-size: 1rem; font-weight: bold; }
+        .nav-links li a { color: #ccc; text-decoration: none; transition: color 0.3s; }
+        .nav-links li a:hover { color: #fff; }
+        .nav-links li.active a { color: #00ff87; border-bottom: 2px solid #00ff87; padding-bottom: 5px; }
+
+        /* ALGORITHM CARDS GRID */
+        .scrollable-area {
+            flex: 1; padding: 2rem 3rem; overflow-y: auto;
+        }
+        
+        /* Custom Scrollbar */
+        .scrollable-area::-webkit-scrollbar { width: 8px; }
+        .scrollable-area::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        .scrollable-area::-webkit-scrollbar-thumb { background: #b026ff; border-radius: 4px; }
+
+        .algo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .algo-card {
+            background: rgba(15, 15, 25, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            height: 100%; /* Ensures all cards stretch to the same height */
+        }
+
+        .algo-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 255, 135, 0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 255, 135, 0.2);
+        }
+
+        .algo-card h3 { font-size: 1.2rem; margin-bottom: 1.2rem; }
+        .text-green { color: #00ff87; text-shadow: 0 0 5px #00ff87; }
+        .text-pink { color: #ff30c5; text-shadow: 0 0 5px #ff30c5; }
+        
+        .steps { list-style: none; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 8px; flex-grow: 1; }
+        .steps li { font-size: 0.85rem; display: flex; align-items: center; gap: 10px; color: #ddd; }
+        
+        .circle { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+        .circle.completed { background-color: #00ff87; box-shadow: 0 0 8px #00ff87; }
+        .circle.current { border: 2px solid #00ff87; background: transparent; }
+        .circle.pending { background-color: #00ff87; box-shadow: 0 0 8px #00ff87; }
+
+        .complexity { 
+            font-size: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.1); 
+            padding-top: 1rem; margin-top: auto; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="main-title">ALGOGRAPH X</h1>
+
+    <div class="app-container">
+        
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">◆</span> Graph Visualizer
+            </div>
+            <h2 style="color: #00ff87;">Library</h2>
+            <p style="color: #aaa; font-size: 0.9rem; margin-top: 10px;">Select an algorithm from the grid to visualize its execution steps in real-time.</p>
+        </aside>
+
+        <main class="content">
+            <nav class="top-nav">
+                <ul class="nav-links">
+                    <li><a href="/">Home</a></li>
+                    <li class="active"><a href="/algorithms">Algorithms</a></li>
+                </ul>
+            </nav>
+
+            <div class="scrollable-area">
+                <div class="algo-grid">
+                    
+                    <% algorithms.forEach(function(algo) { %>
+                        
+                        <a href="/algorithms/<%= algo.id %>" style="text-decoration: none; color: inherit;">
+                            <div class="algo-card">
+                                <h3><span class="text-green"><%= algo.name %></span></h3>
+                                
+                                <ul class="steps">
+                                    <% algo.steps.forEach(function(step) { %>
+                                        <li>
+                                            <span class="circle <%= step.status %>"></span> 
+                                            <%= step.text %>
+                                        </li>
+                                    <% }); %>
+                                </ul>
+
+                                <div class="complexity">
+                                    Time Complexity: <span class="text-pink"><%= algo.timeComplexity %></span>
+                                </div>
+                            </div>
+                        </a>
+                        <% }); %>
+                    
+                </div>
+            </div>
+        </main>
+    </div>
+
+</body>
+</html>

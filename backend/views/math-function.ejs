@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALGOGRAPH X - Math Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #0a0b10;
+            --bg-panel: #13141c;
+            --text-main: #ffffff;
+            --text-muted: #8b92a5;
+            --neon-green: #00ff88;
+            --neon-pink: #ff2a85;
+            --neon-blue: #3a86ff;
+            --border-dark: #2a2c3d;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            background-color: var(--bg-main); 
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Top Title */
+        .main-title {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin: 20px 0;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+        }
+
+        /* App Container Layout */
+        .app-wrapper {
+            display: flex;
+            width: 95%;
+            max-width: 1400px;
+            background-color: var(--bg-panel);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            min-height: 700px;
+        }
+
+        /* Left Sidebar */
+        .sidebar {
+            width: 300px;
+            background-color: #0d0e15;
+            padding: 30px;
+            border-right: 1px solid var(--border-dark);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+        .logo-icon { width: 12px; height: 12px; background: var(--neon-green); transform: rotate(45deg); box-shadow: 0 0 10px var(--neon-green); }
+
+        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+        .input-group input { 
+            width: 100%; 
+            box-sizing: border-box;
+            padding: 12px; 
+            background-color: #1a1b26; 
+            border: 1px solid var(--border-dark); 
+            border-radius: 5px; 
+            color: white; 
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .input-group input:focus, .input-group input.pink-glow {
+            border-color: var(--neon-pink);
+            background: rgba(255, 42, 133, 0.1);
+            box-shadow: 0 0 10px rgba(255, 42, 133, 0.3);
+        }
+
+        button.run-btn {
+            background: linear-gradient(90deg, #3a86ff, #00d4ff);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 0 0 15px rgba(58, 134, 255, 0.4);
+            transition: transform 0.2s;
+        }
+        button.run-btn:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(58, 134, 255, 0.6); }
+        button.run-btn:disabled { background: #333; box-shadow: none; cursor: not-allowed; color: #888; }
+
+        /* Main Content Area */
+        .main-content {
+            flex-grow: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .top-nav a { 
+            color: var(--text-muted); 
+            text-decoration: none; 
+            cursor: pointer; 
+            transition: color 0.2s;
+        }
+        .top-nav a:hover { color: white; }
+        .top-nav a.active { color: var(--neon-green); border-bottom: 2px solid var(--neon-green); padding-bottom: 5px; pointer-events: none; }
+
+        /* Graph & Info Panel Layout Container */
+        .graph-area { 
+            flex-grow: 1; 
+            display: flex; 
+            gap: 20px; 
+            min-height: 0; 
+        }
+
+        /* Wrapper for Chart.js to resize correctly */
+        .canvas-container {
+            flex-grow: 1;
+            position: relative;
+            min-width: 0;
+        }
+
+        /* Info Box */
+        .info-panel {
+            width: 320px;
+            flex-shrink: 0; 
+            background-color: rgba(19, 20, 28, 0.85);
+            border: 1px solid var(--border-dark);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .info-panel h3 { margin: 0 0 15px 0; font-size: 1.1rem; color: white; }
+        .info-panel h3 span { color: var(--neon-green); }
+
+        .log-container {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            overflow-y: auto;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .log-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .log-step::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--neon-green);
+            margin-top: 5px;
+            box-shadow: 0 0 8px var(--neon-green);
+            flex-shrink: 0;
+        }
+        .log-step.active::before { background-color: var(--neon-pink); box-shadow: 0 0 8px var(--neon-pink); }
+        .log-step strong { color: white; }
+        .highlight { color: var(--neon-green); }
+    </style>
+</head>
+<body>
+
+    <h1 class="main-title">ALGOGRAPH X</h1>
+
+    <div class="app-wrapper">
+        <div class="sidebar">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                Graph Visualizer
+            </div>
+            
+            <h2>Configuration</h2>
+
+            <div class="input-group">
+                <label>Function f(x)</label>
+                <input type="text" id="funcInput" value="x^2" class="pink-glow">
+            </div>
+            
+            <div class="input-group">
+                <label>Starting X Value</label>
+                <input type="number" id="startXInput" value="4" step="0.5">
+            </div>
+            
+            <div class="input-group">
+                <label>Learning Rate</label>
+                <input type="number" id="lrInput" value="0.1" step="0.01">
+            </div>
+
+            <button id="startBtn" class="run-btn" onclick="startAnimation()">Start Optimization</button>
+        </div>
+
+        <div class="main-content">
+            
+            <div class="top-nav">
+                <a href="/dashboard">Home</a>
+                <a href="/algorithms">Algorithms</a>
+                <a href="/math-functions" class="active">Math-Functions</a>
+            </div>
+
+            <div class="graph-area">
+                
+                <div class="canvas-container">
+                    <canvas id="mathChart"></canvas>
+                </div>
+                
+                <div class="info-panel">
+                    <h3>Algorithm: <span>Gradient Descent</span></h3>
+                    <div id="calcLog" class="log-container">
+                        <div class="log-step">Waiting for user to start...</div>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border-dark); padding-top: 15px;">
+                        Time Complexity: <span style="color: var(--neon-pink);">O(Iterations)</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mathChart = null;
+        let animationInterval;
+        let currentX, learningRate, stepCount, maxSteps, f, df;
+        let pathData = [];
+
+        Chart.defaults.color = '#8b92a5';
+
+        function startAnimation() {
+            const funcStr = document.getElementById('funcInput').value;
+            const startXStr = document.getElementById('startXInput').value;
+            const lrStr = document.getElementById('lrInput').value;
+
+            let dfStr;
+            try {
+                math.evaluate(funcStr, { x: 1 }); 
+                dfStr = math.derivative(funcStr, 'x').toString(); 
+            } catch (err) {
+                alert("Invalid math function. Try formats like 'x^2', 'x^3 - 2*x', or 'cos(x)'.");
+                return;
+            }
+
+            f = (xVal) => math.evaluate(funcStr, { x: xVal });
+            df = (xVal) => math.evaluate(dfStr, { x: xVal });
+
+            currentX = parseFloat(startXStr);
+            learningRate = parseFloat(lrStr);
+            stepCount = 0;
+            maxSteps = 15; 
+            pathData = [{ x: currentX, y: f(currentX) }];
+
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('calcLog').innerHTML = `
+                <div class="log-step"><strong>Initialized:</strong> f(x) = ${funcStr}</div>
+                <div class="log-step"><strong>Derivative:</strong> f'(x) = ${dfStr}</div>
+            `;
+
+            const curveData = [];
+            let minY = f(currentX);
+            let maxY = f(currentX);
+            
+            for (let x = currentX - 6; x <= currentX + 6; x += 0.2) {
+                let y = f(x);
+                curveData.push({ x: x, y: y });
+                if(y < minY) minY = y;
+                if(y > maxY) maxY = y;
+            }
+
+            const ctx = document.getElementById('mathChart').getContext('2d');
+            if (mathChart !== null) { mathChart.destroy(); }
+
+            mathChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { 
+                            label: `f(x) = ${funcStr}`, 
+                            data: curveData, 
+                            type: 'line', 
+                            borderColor: '#3a86ff',
+                            borderWidth: 2, 
+                            pointRadius: 0, 
+                            tension: 0.4 
+                        },
+                        { 
+                            label: 'Descent Path', 
+                            data: pathData, 
+                            type: 'line', 
+                            borderColor: '#ff2a85', 
+                            backgroundColor: '#ff2a85', 
+                            borderWidth: 2, 
+                            pointRadius: 8, 
+                            pointBackgroundColor: '#00ff88', 
+                            pointBorderColor: '#00ff88',
+                            pointHoverRadius: 10,
+                            showLine: true 
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            min: currentX - 6, max: currentX + 6, 
+                            grid: { color: '#2a2c3d' } 
+                        },
+                        y: { 
+                            min: minY - Math.abs(minY*0.2), max: maxY + Math.abs(maxY*0.2), 
+                            grid: { color: '#2a2c3d' } 
+                        } 
+                    },
+                    animation: { duration: 500 }
+                }
+            });
+
+            clearInterval(animationInterval);
+            animationInterval = setInterval(takeStep, 1500);
+        }
+
+        function takeStep() {
+            if (stepCount >= maxSteps) {
+                clearInterval(animationInterval);
+                logMessage(`<div class="log-step active"><strong>Max steps reached. Stopping.</strong></div>`, true);
+                document.getElementById('startBtn').disabled = false;
+                return;
+            }
+
+            stepCount++;
+            
+            const gradient = df(currentX);
+            const stepSize = learningRate * gradient;
+            const newX = currentX - stepSize;
+            const newY = f(newX);
+
+            if (Math.abs(stepSize) < 0.0001) {
+                clearInterval(animationInterval);
+                logMessage(`<div class="log-step active"><strong>Minimum Found!</strong> Stopping early.</div>`, true);
+                document.getElementById('startBtn').disabled = false;
+                return;
+            }
+
+            let logHtml = `
+                <div class="log-step active">
+                    <div>
+                        <strong>Step ${stepCount}</strong><br>
+                        Grad: <span class="highlight">${gradient.toFixed(4)}</span><br>
+                        Move: ${learningRate} * ${gradient.toFixed(4)} = ${stepSize.toFixed(4)}<br>
+                        x: ${currentX.toFixed(4)} → <span style="color: var(--neon-pink);">${newX.toFixed(4)}</span><br>
+                        y: ${newY.toFixed(4)}
+                    </div>
+                </div>
+            `;
+            
+            logMessage(logHtml);
+
+            pathData.push({ x: newX, y: newY });
+            mathChart.update();
+
+            currentX = newX;
+        }
+
+        function logMessage(htmlMarkup, isEnd = false) {
+            const logBox = document.getElementById('calcLog');
+            const previousActive = logBox.querySelectorAll('.active');
+            previousActive.forEach(el => el.classList.remove('active'));
+            
+            logBox.innerHTML += htmlMarkup;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>

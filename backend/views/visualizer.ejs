@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title><%= algo.name %> - ALGOGRAPH X</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #050510; background-image: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #050510 100%); color: #ffffff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem; overflow: hidden; }
+        .main-title { font-size: 2.5rem; font-weight: bold; margin-bottom: 2rem; background: linear-gradient(90deg, #00ff87, #60efff, #b026ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .app-container { display: flex; width: 1400px; max-width: 98vw; height: 800px; background: rgba(15, 12, 30, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(176, 38, 255, 0.1); backdrop-filter: blur(10px); }
+        .sidebar { width: 320px; background: rgba(10, 8, 20, 0.8); border-right: 1px solid rgba(255, 255, 255, 0.05); padding: 2.5rem 2rem; border-radius: 12px 0 0 12px; }
+        .logo { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 10px; margin-bottom: 3rem; }
+        .logo-icon { color: #00ff87; font-size: 1.5rem; text-shadow: 0 0 10px #00ff87; }
+        .content { flex: 1; display: flex; flex-direction: column; position: relative; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 2rem 3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; font-size: 1rem; font-weight: bold; }
+        .nav-links li a { color: #ccc; text-decoration: none; }
+        .workspace { flex: 1; display: flex; flex-direction: row; padding: 2rem 3rem; gap: 2rem; overflow: hidden; }
+        
+        #cy { flex: 1; height: 100%; background: rgba(5, 5, 15, 0.4); border-radius: 8px; border: 1px dashed rgba(255, 255, 255, 0.1); }
+        .algo-panel { width: 320px; height: fit-content; background: rgba(15, 15, 25, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 1.8rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .algo-panel h3 { font-size: 1.2rem; margin-bottom: 1.8rem; color: #00ff87; }
+        .steps { list-style: none; margin-bottom: 1.8rem; display: flex; flex-direction: column; gap: 12px; }
+        .steps li { font-size: 0.9rem; display: flex; align-items: center; gap: 12px; color: #ddd; }
+        .circle { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; background-color: #333;}
+        .btn-animate { width: 100%; padding: 14px; border: none; border-radius: 6px; background: linear-gradient(90deg, #00d2ff, #00ff87); color: #050510; font-weight: bold; font-size: 1.1rem; cursor: pointer; margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <h1 class="main-title">ALGOGRAPH X</h1>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo"><span class="logo-icon">◆</span> Graph Visualizer</div>
+            <a href="/algorithms" style="color: #00ff87; text-decoration: none; font-weight: bold;">← Back to Library</a>
+        </aside>
+        <main class="content">
+            <nav class="top-nav">
+                <ul class="nav-links">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/algorithms" style="color:#00ff87; border-bottom: 2px solid #00ff87; padding-bottom: 5px;">Algorithms</a></li>
+                </ul>
+            </nav>
+            <div class="workspace">
+                <div id="cy"></div>
+                <div class="algo-panel">
+                    <h3><%= algo.name %></h3>
+                    <button class="btn-animate" id="startBtn">▶ Start Animation</button>
+                    <ul class="steps">
+                        <% algo.steps.forEach(function(step) { %>
+                            <li><span class="circle"></span> <%= step.text %></li>
+                        <% }); %>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="algoData" data-id="<%= algo.id %>" style="display: none;"></div>
+
+    <script>
+        const currentAlgo = document.getElementById('algoData').getAttribute('data-id');
+      // MASTER SPEED CONTROLLER
+// 1.0 is normal speed. 
+// 2.0 is half speed (twice as slow). 
+// 0.5 is double speed (twice as fast).
+const speedMultiplier = 5; 
+
+// The delay function now multiplies every pause by your speed setting
+const delay = ms => new Promise(res => setTimeout(res, ms * speedMultiplier));
+        let graphElements = []; let layoutConfig = { name: 'breadthfirst', directed: true, padding: 40, spacingFactor: 1.5 };
+
+        if (currentAlgo === 'bfs' || currentAlgo === 'dfs') {
+            graphElements = [ { data: { id: 'A', label: 'A' } }, { data: { id: 'B', label: 'B' } }, { data: { id: 'C', label: 'C' } }, { data: { id: 'D', label: 'D' } }, { data: { id: 'E', label: 'E' } }, { data: { id: 'F', label: 'F' } }, { data: { source: 'A', target: 'B' } }, { data: { source: 'A', target: 'C' } }, { data: { source: 'B', target: 'D' } }, { data: { source: 'B', target: 'E' } }, { data: { source: 'C', target: 'F' } } ];
+        } else if (currentAlgo === 'dijkstra') {
+            graphElements = [ { data: { id: 'A', label: 'A (∞)', dist: Infinity } }, { data: { id: 'B', label: 'B (∞)', dist: Infinity } }, { data: { id: 'C', label: 'C (∞)', dist: Infinity } }, { data: { id: 'D', label: 'D (∞)', dist: Infinity } }, { data: { id: 'E', label: 'E (∞)', dist: Infinity } }, { data: { source: 'A', target: 'B', weight: 4 } }, { data: { source: 'A', target: 'C', weight: 2 } }, { data: { source: 'C', target: 'B', weight: 1 } }, { data: { source: 'B', target: 'D', weight: 5 } }, { data: { source: 'C', target: 'D', weight: 8 } }, { data: { source: 'C', target: 'E', weight: 10 } }, { data: { source: 'D', target: 'E', weight: 2 } } ];
+        } else if (currentAlgo === 'bellman-ford') {
+            graphElements = [ { data: { id: 'A', label: 'A (∞)', dist: Infinity } }, { data: { id: 'B', label: 'B (∞)', dist: Infinity } }, { data: { id: 'C', label: 'C (∞)', dist: Infinity } }, { data: { id: 'D', label: 'D (∞)', dist: Infinity } }, { data: { source: 'A', target: 'B', weight: 4 } }, { data: { source: 'A', target: 'C', weight: 5 } }, { data: { source: 'C', target: 'D', weight: 3 } }, { data: { source: 'D', target: 'B', weight: -10 } } ];
+        } else if (currentAlgo === 'floyd-warshall') {
+            graphElements = [ { data: { id: 'A', label: 'A' } }, { data: { id: 'B', label: 'B' } }, { data: { id: 'C', label: 'C' } }, { data: { source: 'A', target: 'B', weight: 3 } }, { data: { source: 'A', target: 'C', weight: 8 } }, { data: { source: 'B', target: 'C', weight: 2 } } ];
+        } else if (currentAlgo.includes('binary-tree')) {
+            graphElements = [ { data: { id: '1', label: '1' } }, { data: { id: '2', label: '2' } }, { data: { id: '3', label: '3' } }, { data: { id: '4', label: '4' } }, { data: { id: '5', label: '5' } }, { data: { source: '1', target: '2' } }, { data: { source: '1', target: '3' } }, { data: { source: '2', target: '4' } }, { data: { source: '2', target: '5' } } ];
+            layoutConfig = { name: 'breadthfirst', directed: true, roots: '#1' };
+        }
+
+        const cy = cytoscape({
+            container: document.getElementById('cy'), elements: graphElements,
+            style: [
+                { selector: 'node', style: { 'background-color': '#ff30c5', 'label': 'data(label)', 'color': '#fff', 'text-valign': 'center', 'text-halign': 'center', 'width': '45px', 'height': '45px', 'shadow-blur': 20, 'shadow-color': '#ff30c5' } },
+                { selector: 'edge', style: { 'width': 3, 'line-color': '#444', 'curve-style': 'bezier', 'target-arrow-shape': 'triangle', 'target-arrow-color': '#444', 'label': function(e){ return e.data('weight') ? e.data('weight') : ''; }, 'color': '#00d2ff', 'text-background-color': '#050510', 'text-background-opacity': 0.8 } },
+                { selector: '.highlighted', style: { 'background-color': '#00ff87', 'line-color': '#00ff87', 'target-arrow-color': '#00ff87', 'shadow-color': '#00ff87', 'transition-property': 'all', 'transition-duration': '0.3s' } },
+                { selector: '.checking-edge', style: { 'line-color': '#00d2ff', 'target-arrow-color': '#00d2ff', 'shadow-color': '#00d2ff', 'shadow-blur': 15, 'transition-property': 'all', 'transition-duration': '0.3s' } },
+                { selector: '.updated-node', style: { 'background-color': '#00ff87', 'shadow-color': '#00ff87' } }
+            ], layout: layoutConfig
+        });
+
+        document.getElementById('startBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('startBtn'); btn.disabled = true; btn.innerText = "Animating...";
+            cy.elements().removeClass('highlighted checking-edge updated-node');
+
+            if (currentAlgo === 'bfs' || currentAlgo === 'dfs') {
+                const search = currentAlgo === 'bfs' ? cy.elements().bfs({ roots: cy.nodes()[0], directed: true }) : cy.elements().dfs({ roots: cy.nodes()[0], directed: true });
+                for (let i = 0; i < search.path.length; i++) { search.path[i].addClass('highlighted'); await delay(500); }
+            } 
+            else if (currentAlgo === 'dijkstra') {
+                let unvisited = cy.nodes().toArray();
+                cy.getElementById('A').data('dist', 0).data('label', 'A (0)');
+                while(unvisited.length > 0) {
+                    unvisited.sort((a, b) => a.data('dist') - b.data('dist'));
+                    let u = unvisited.shift(); if (u.data('dist') === Infinity) break;
+                    u.addClass('highlighted'); await delay(500);
+                    let edges = u.connectedEdges().filter(e => e.source().id() === u.id());
+                    for(let edge of edges) {
+                        let v = edge.target(); if(!unvisited.includes(v)) continue;
+                        edge.addClass('checking-edge'); await delay(500);
+                        let alt = u.data('dist') + edge.data('weight');
+                        if(alt < v.data('dist')) { v.data('dist', alt).data('label', `${v.id()} (${alt})`).addClass('updated-node'); await delay(500); v.removeClass('updated-node'); }
+                        edge.removeClass('checking-edge');
+                    }
+                }
+            }
+            else if (currentAlgo === 'bellman-ford') {
+                cy.getElementById('A').data('dist', 0).data('label', 'A (0)').addClass('updated-node'); await delay(800);
+                for (let i = 0; i < cy.nodes().length - 1; i++) {
+                    for (let edge of cy.edges().toArray()) {
+                        edge.addClass('checking-edge'); await delay(400);
+                        let uDist = edge.source().data('dist'), vDist = edge.target().data('dist'), weight = edge.data('weight');
+                        if (uDist !== Infinity && uDist + weight < vDist) { edge.target().data('dist', uDist + weight).data('label', `${edge.target().id()} (${uDist + weight})`).addClass('updated-node'); await delay(500); }
+                        edge.removeClass('checking-edge');
+                    }
+                }
+            }
+            else if (currentAlgo === 'floyd-warshall') {
+                let nodes = cy.nodes().toArray();
+                for(let k=0; k<nodes.length; k++){
+                    nodes[k].addClass('updated-node'); await delay(600);
+                    for(let i=0; i<nodes.length; i++){
+                        for(let j=0; j<nodes.length; j++){
+                            if(i===k || j===k || i===j) continue;
+                            nodes[i].addClass('highlighted'); nodes[j].addClass('checking-edge'); await delay(300);
+                            nodes[i].removeClass('highlighted'); nodes[j].removeClass('checking-edge');
+                        }
+                    }
+                    nodes[k].removeClass('updated-node');
+                }
+            }
+            else if (currentAlgo.includes('binary-tree')) {
+                async function traverse(nodeId, type) {
+                    if(!nodeId) return; let node = cy.getElementById(nodeId);
+                    let left = cy.edges(`[source="${nodeId}"]`)[0]?.target().id(), right = cy.edges(`[source="${nodeId}"]`)[1]?.target().id();
+                    if(type === 'preorder') { node.addClass('highlighted'); await delay(600); }
+                    await traverse(left, type);
+                    if(type === 'inorder') { node.addClass('highlighted'); await delay(600); }
+                    await traverse(right, type);
+                    if(type === 'postorder') { node.addClass('highlighted'); await delay(600); }
+                }
+                await traverse('1', currentAlgo.split('-')[2]); // extracts 'inorder', 'preorder', etc.
+            }
+
+            btn.innerText = "Completed!"; btn.style.background = "linear-gradient(90deg, #ff30c5, #b026ff)";
+            setTimeout(() => { btn.disabled = false; btn.innerText = "▶ Replay"; btn.style.background = "linear-gradient(90deg, #00d2ff, #00ff87)"; cy.nodes().forEach(n => {if(n.data('dist') !== undefined) n.data('dist', Infinity).data('label', n.id() + ' (∞)')}); }, 3000);
+        });
+    </script>
+</body>
+</html>

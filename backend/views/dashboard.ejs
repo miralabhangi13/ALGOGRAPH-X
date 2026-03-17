@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <%- include("includes/flash") %>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Neon Graph Theme</title>
+        <style>
+            /* Base Theme & Resets */
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+
+            body {
+                background-color: #050510;
+                background-image: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #050510 100%);
+                color: #ffffff;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding: 2rem;
+                overflow: hidden;
+            }
+
+            /* Top Title */
+            .main-title {
+                font-size: 2.5rem;
+                font-weight: bold;
+                margin-bottom: 2rem;
+                background: linear-gradient(90deg, #00ff87, #60efff, #b026ff);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-shadow: 0 0 20px rgba(0, 255, 135, 0.3);
+            }
+
+            /* Main App Container - INCREASED SIZE */
+            .app-container {
+                display: flex;
+                width: 1300px;
+                /* Made wider */
+                max-width: 95vw;
+                height: 750px;
+                /* Made taller */
+                background: rgba(15, 12, 30, 0.6);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+                border-radius: 12px;
+                box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(176, 38, 255, 0.1);
+                backdrop-filter: blur(10px);
+            }
+
+            /* Left Sidebar (Login) */
+            .sidebar {
+                width: 320px;
+                /* Slightly wider sidebar */
+                background: rgba(10, 8, 20, 0.8);
+                border-right: 1px solid rgba(255, 255, 255, 0.05);
+                padding: 2.5rem 2rem;
+                display: flex;
+                flex-direction: column;
+                border-top-left-radius: 12px;
+                border-bottom-left-radius: 12px;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+                font-weight: bold;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 3rem;
+            }
+
+            .logo-icon {
+                color: #00ff87;
+                font-size: 1.5rem;
+                text-shadow: 0 0 10px #00ff87;
+            }
+
+            .sidebar h2 {
+                margin-bottom: 1.5rem;
+                font-size: 1.2rem;
+            }
+
+            .form-group {
+                margin-bottom: 1.5rem;
+            }
+
+            .form-group label {
+                display: flex;
+                align-items: center;
+                font-size: 0.8rem;
+                margin-bottom: 0.5rem;
+                color: #aaa;
+            }
+
+            .form-control {
+                width: 100%;
+                padding: 12px;
+                border-radius: 6px;
+                border: 1px solid #333;
+                background: #111;
+                color: white;
+                outline: none;
+            }
+
+            .input-pink {
+                background: linear-gradient(90deg, #b026ff, #ff30c5);
+                border: none;
+                font-weight: bold;
+            }
+
+            .btn-login {
+                width: 100%;
+                padding: 14px;
+                margin-top: 1rem;
+                border: none;
+                border-radius: 6px;
+                background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+                color: white;
+                font-weight: bold;
+                font-size: 1.1rem;
+                cursor: pointer;
+                box-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+                transition: filter 0.3s;
+            }
+
+            .btn-login:hover {
+                filter: brightness(1.2);
+            }
+
+            .form-links {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 1.5rem;
+                font-size: 0.85rem;
+            }
+
+            .form-links a {
+                color: #aaa;
+                text-decoration: none;
+                transition: color 0.3s;
+            }
+
+            .form-links a:hover {
+                color: #fff;
+            }
+
+            .form-links a.text-pink {
+                color: #ff30c5;
+            }
+
+            .form-links a.text-pink:hover {
+                text-shadow: 0 0 8px #ff30c5;
+            }
+
+            /* Main Content Area */
+            .content {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+            }
+
+            /* Top Navigation */
+            .top-nav {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 2rem 3rem;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            }
+
+            .nav-links {
+                display: flex;
+                gap: 2.5rem;
+                list-style: none;
+                font-size: 1rem;
+                font-weight: bold;
+            }
+
+            .nav-links li {
+                cursor: pointer;
+                color: #ccc;
+                transition: color 0.3s;
+            }
+
+            .nav-links li:hover {
+                color: #fff;
+            }
+
+            .nav-links li.active {
+                color: #00ff87;
+                border-bottom: 2px solid #00ff87;
+                padding-bottom: 5px;
+            }
+
+            .search-box {
+                color: #ccc;
+                font-size: 1rem;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+            }
+
+            /* Canvas Area */
+            .canvas-container {
+                flex: 1;
+                position: relative;
+                overflow: hidden;
+            }
+
+            canvas {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+
+            /* Right Panel - Adjusted Positioning */
+            .algo-panel {
+                position: absolute;
+                right: 3rem;
+                /* Pushed a bit further from the edge */
+                top: 3rem;
+                width: 280px;
+                /* Made slightly wider */
+                background: rgba(15, 15, 25, 0.9);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 8px;
+                padding: 1.8rem;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            }
+
+            .algo-panel h3 {
+                font-size: 1.2rem;
+                margin-bottom: 1.8rem;
+            }
+
+            .text-green {
+                color: #00ff87;
+                text-shadow: 0 0 5px #00ff87;
+            }
+
+            .text-pink {
+                color: #ff30c5;
+                text-shadow: 0 0 5px #ff30c5;
+            }
+
+            .steps {
+                list-style: none;
+                margin-bottom: 1.8rem;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .steps li {
+                font-size: 0.9rem;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: #ddd;
+            }
+
+            .circle {
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                display: inline-block;
+            }
+
+            .circle.completed {
+                background-color: #00ff87;
+                box-shadow: 0 0 8px #00ff87;
+            }
+
+            .circle.current {
+                border: 2px solid #00ff87;
+                background: transparent;
+            }
+
+            .circle.pending {
+                background-color: #00ff87;
+                box-shadow: 0 0 8px #00ff87;
+            }
+
+            .complexity {
+                font-size: 0.95rem;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+                padding-top: 1.2rem;
+            }
+        </style>
+</head>
+
+<body>
+
+    <h1 class="main-title">ALGOGRAPH X</h1>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">◆</span> Graph Visualizer
+            </div>
+
+            <% if(!currUser){ %>
+
+                <!-- LOGIN FORM -->
+                <form action="/login" method="POST">
+                    <h2>Login</h2>
+
+                    <% if(error && error.length>0){ %>
+                        <div class="alert alert-danger">
+                            <%= error[0] %>
+                        </div>
+                        <% } %>
+
+                            <% if(success && success.length>0){ %>
+                                <div class="alert alert-success">
+                                    <%= success[0] %>
+                                </div>
+                                <% } %>
+
+                                    <div class="form-group">
+                                        <label>✔ Username</label>
+                                        <input type="text" name="username" class="form-control input-pink"
+                                            placeholder="Enter Username">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>☐ Password</label>
+                                        <input type="password" name="password" class="form-control"
+                                            placeholder="Enter Password">
+                                    </div>
+
+                                    <button type="submit" class="btn-login">Login</button>
+                </form>
+
+                <div>
+                    <form action="/signup" method="GET">
+                        <button class="text-pink">Sign Up</button>
+                    </form>
+                </div>
+
+                <% } else { %>
+
+                    <!-- AFTER LOGIN -->
+                    <h2>Welcome</h2>
+                    <p style="margin-bottom:20px;">
+                        <%= currUser.username %>
+                    </p>
+
+                    <a href="/logout" class="btn-login" style="text-align:center; display:block;">
+                        Logout
+                    </a>
+
+                    <% } %>
+
+        </aside>
+
+        <main class="content">
+            <nav class="top-nav">
+                <ul class="nav-links">
+                    <a href="/dashboard">
+                        <li class="active">Home</li>
+                    </a>
+                    <a href="/algorithms">
+                        <li>Algorithms</li>
+                    </a>
+                    <a href="/math-functions"><li>Math-Functions</li></a>
+                </ul>
+            </nav>
+
+            <div class="canvas-container" onclick="window.location.href='/algorithms/<%= algo.id %>'"
+                style="cursor: pointer; transition: filter 0.3s;" onmouseover="this.style.filter='brightness(1.1)'"
+                onmouseout="this.style.filter='brightness(1)'">
+
+                <canvas id="networkCanvas"></canvas>
+
+                <div class="algo-panel">
+                    <h3>Algorithm: <span class="text-green">
+                            <%= algo.name %>
+                        </span></h3>
+
+                    <ul class="steps">
+                        <% algo.steps.forEach(function(step) { %>
+                            <li>
+                                <span class="circle <%= step.status %>"></span>
+                                <%= step.text %>
+                            </li>
+                            <% }); %>
+                    </ul>
+
+                    <div class="complexity">
+                        Time Complexity: <span class="text-pink">
+                            <%= algo.timeComplexity %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('networkCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // SHIFTED NODES: Added +50 to X and +80 to Y to perfectly center them in the new, larger layout
+        const nodes = [
+            { x: 200, y: 260, color: '#00ff87' },
+            { x: 300, y: 160, color: '#00ff87' },
+            { x: 430, y: 210, color: '#ff30c5' },
+            { x: 250, y: 330, color: '#ff30c5' },
+            { x: 350, y: 380, color: '#00ff87' },
+            { x: 450, y: 310, color: '#00ff87' },
+            { x: 530, y: 400, color: '#ff30c5' },
+            { x: 600, y: 280, color: '#00ff87' },
+            { x: 210, y: 400, color: '#00ff87' }
+        ];
+
+        const edges = [
+            [0, 1], [0, 3], [1, 2], [1, 4], [2, 7], [3, 4],
+            [3, 8], [4, 5], [4, 8], [5, 2], [5, 6], [5, 7], [6, 7]
+        ];
+
+        function drawGraph() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Lines
+            ctx.lineWidth = 2.5; // Made lines slightly thicker for the larger screen
+            edges.forEach(edge => {
+                const start = nodes[edge[0]];
+                const end = nodes[edge[1]];
+
+                const grad = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+                grad.addColorStop(0, start.color);
+                grad.addColorStop(1, end.color);
+
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.lineTo(end.x, end.y);
+                ctx.strokeStyle = grad;
+                ctx.globalAlpha = 0.6;
+                ctx.stroke();
+            });
+
+            // Draw Nodes
+            ctx.globalAlpha = 1.0;
+            nodes.forEach(node => {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 14, 0, Math.PI * 2); // Slightly larger nodes
+                ctx.fillStyle = node.color;
+                ctx.shadowColor = node.color;
+                ctx.shadowBlur = 18;
+                ctx.fill();
+            });
+        }
+
+        drawGraph();
+    </script>
+</body>
+
+</html>
