@@ -1,4 +1,11 @@
 {
+  "name": "algograph-x",
+  "version": "1.0.0",
+  "description": "Algorithm and Math Visualizer",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js" 
+  },
   "dependencies": {
     "body-parser": "^2.2.2",
     "connect-flash": "^0.1.1",
