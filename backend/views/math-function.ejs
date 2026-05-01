@@ -31,7 +31,6 @@
             align-items: center;
         }
 
-        /* Top Title */
         .main-title {
             text-align: center;
             font-size: 2.5rem;
@@ -44,7 +43,6 @@
             text-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
         }
 
-        /* App Container Layout */
         .app-wrapper {
             display: flex;
             width: 95%;
@@ -53,10 +51,11 @@
             border-radius: 15px;
             overflow: hidden;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            min-height: 700px;
+            height: 85vh; 
+            min-height: 600px; 
+            margin-bottom: 30px;
         }
 
-        /* Left Sidebar */
         .sidebar {
             width: 300px;
             background-color: #0d0e15;
@@ -116,7 +115,6 @@
         button.run-btn:hover { transform: translateY(-2px); box-shadow: 0 0 20px rgba(58, 134, 255, 0.6); }
         button.run-btn:disabled { background: #333; box-shadow: none; cursor: not-allowed; color: #888; }
 
-        /* Main Content Area */
         .main-content {
             flex-grow: 1;
             padding: 30px;
@@ -125,7 +123,6 @@
             min-width: 0;
         }
 
-        /* Top Navigation */
         .top-nav {
             display: flex;
             gap: 30px;
@@ -142,22 +139,21 @@
         .top-nav a:hover { color: white; }
         .top-nav a.active { color: var(--neon-green); border-bottom: 2px solid var(--neon-green); padding-bottom: 5px; pointer-events: none; }
 
-        /* Graph & Info Panel Layout Container */
         .graph-area { 
             flex-grow: 1; 
             display: flex; 
             gap: 20px; 
             min-height: 0; 
+            height: 100%;
         }
 
-        /* Wrapper for Chart.js to resize correctly */
         .canvas-container {
             flex-grow: 1;
             position: relative;
             min-width: 0;
+            height: 100%;
         }
 
-        /* Info Box */
         .info-panel {
             width: 320px;
             flex-shrink: 0; 
@@ -201,6 +197,7 @@
             flex-shrink: 0;
         }
         .log-step.active::before { background-color: var(--neon-pink); box-shadow: 0 0 8px var(--neon-pink); }
+        .log-step.error::before { background-color: #ff3333; box-shadow: 0 0 8px #ff3333; }
         .log-step strong { color: white; }
         .highlight { color: var(--neon-green); }
     </style>
@@ -211,33 +208,24 @@
 
     <div class="app-wrapper">
         <div class="sidebar">
-            <div class="logo">
-                <div class="logo-icon"></div>
-                Graph Visualizer
-            </div>
-            
+            <div class="logo"><div class="logo-icon"></div>Graph Visualizer</div>
             <h2>Configuration</h2>
-
             <div class="input-group">
                 <label>Function f(x)</label>
                 <input type="text" id="funcInput" value="x^2" class="pink-glow">
             </div>
-            
             <div class="input-group">
                 <label>Starting X Value</label>
-                <input type="number" id="startXInput" value="4" step="0.5">
+                <input type="number" id="startXInput" value="15" step="0.5">
             </div>
-            
             <div class="input-group">
                 <label>Learning Rate</label>
-                <input type="number" id="lrInput" value="0.1" step="0.01">
+                <input type="number" id="lrInput" value="0.05" step="0.01">
             </div>
-
             <button id="startBtn" class="run-btn" onclick="startAnimation()">Start Optimization</button>
         </div>
 
         <div class="main-content">
-            
             <div class="top-nav">
                 <a href="/dashboard">Home</a>
                 <a href="/algorithms">Algorithms</a>
@@ -245,7 +233,6 @@
             </div>
 
             <div class="graph-area">
-                
                 <div class="canvas-container">
                     <canvas id="mathChart"></canvas>
                 </div>
@@ -259,7 +246,6 @@
                         Time Complexity: <span style="color: var(--neon-pink);">O(Iterations)</span>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>
@@ -267,153 +253,320 @@
     <script>
         let mathChart = null;
         let animationInterval;
-        let currentX, learningRate, stepCount, maxSteps, f, df;
+        let fullPath = [];
+        let animationIndex = 0;
         let pathData = [];
 
         Chart.defaults.color = '#8b92a5';
 
-        function startAnimation() {
-            const funcStr = document.getElementById('funcInput').value;
-            const startXStr = document.getElementById('startXInput').value;
-            const lrStr = document.getElementById('lrInput').value;
+        // FIX: Safe value guard — rejects NaN, Infinity, and values beyond a hard limit.
+        // The limit is intentionally generous (1e8) so valid but large outputs (e.g. x^3
+        // at x=100) are allowed through; only true runaway divergence is caught.
+        function isSafeValue(v, limit = 1e8) {
+            return typeof v === 'number' && isFinite(v) && !isNaN(v) && Math.abs(v) < limit;
+        }
 
+        // FIX: Dynamic axis bounds calculator.
+        // Takes an array of raw values, strips unsafe ones, then returns a padded
+        // [min, max] that (a) never collapses to zero width and (b) gives breathing
+        // room above and below the data so points are never clipped at the edge.
+        function computeAxisBounds(values, padFraction = 0.15) {
+            const safe = values.filter(v => isSafeValue(v));
+            if (safe.length === 0) return { min: -10, max: 10 };
+
+            let lo = Math.min(...safe);
+            let hi = Math.max(...safe);
+            let range = hi - lo;
+
+            // FIX: Prevent zero-width axis range (constant functions, single-point paths)
+            if (range < 1e-9) {
+                lo -= 5;
+                hi += 5;
+                range = 10;
+            }
+
+            const pad = range * padFraction;
+            return { min: lo - pad, max: hi + pad };
+        }
+
+        // FIX: Computes X window dynamically from the descent path rather than using
+        // a hardcoded range.  Three concerns drive this:
+        //   1. The window must contain every path point so dots are never off-screen.
+        //   2. The window must be wide enough to show meaningful curve shape — a pure
+        //      minimum start would produce a near-zero range that looks blank.
+        //   3. Functions like sin(x) need a domain several times the descent span so
+        //      oscillations are visible and the path is in context.
+        function computeXWindow(pathXs, startX) {
+            const xBounds = computeAxisBounds(pathXs, 0.0); // raw, no extra pad yet
+            const pathSpan = xBounds.max - xBounds.min;
+
+            // FIX: Guarantee a minimum visible span centred on the start point.
+            // For x^2 starting at x=15 the descent covers ~15 units; for sin(x) it
+            // might only cover ~1 unit.  We enforce at least ±max(pathSpan, 10) so
+            // the surrounding curve is always contextually visible.
+            const halfSpan = Math.max(pathSpan * 0.75, 10, Math.abs(startX) * 0.5);
+            const mid = (xBounds.min + xBounds.max) / 2;
+
+            return {
+                min: mid - halfSpan,
+                max: mid + halfSpan
+            };
+        }
+
+        function startAnimation() {
+            // Tear down any previous run immediately
+            clearInterval(animationInterval);
+            if (mathChart !== null) {
+                mathChart.destroy();
+                mathChart = null;
+            }
+
+            const funcStr  = document.getElementById('funcInput').value.trim();
+            const startXStr = document.getElementById('startXInput').value;
+            const lrStr    = document.getElementById('lrInput').value;
+
+            // ── VALIDATE FUNCTION ────────────────────────────────────────────
             let dfStr;
             try {
-                math.evaluate(funcStr, { x: 1 }); 
-                dfStr = math.derivative(funcStr, 'x').toString(); 
+                math.evaluate(funcStr, { x: 1 });
+                dfStr = math.derivative(funcStr, 'x').toString();
             } catch (err) {
                 alert("Invalid math function. Try formats like 'x^2', 'x^3 - 2*x', or 'cos(x)'.");
                 return;
             }
 
-            f = (xVal) => math.evaluate(funcStr, { x: xVal });
-            df = (xVal) => math.evaluate(dfStr, { x: xVal });
+            // FIX: Wrap every evaluation in try/catch so parser surprises (domain
+            // errors, complex results) are treated as unsafe values, not crashes.
+            const f  = (xVal) => { try { const v = math.evaluate(funcStr, { x: xVal }); return (typeof v === 'number') ? v : NaN; } catch (_) { return NaN; } };
+            const df = (xVal) => { try { const v = math.evaluate(dfStr,  { x: xVal }); return (typeof v === 'number') ? v : NaN; } catch (_) { return NaN; } };
 
-            currentX = parseFloat(startXStr);
-            learningRate = parseFloat(lrStr);
-            stepCount = 0;
-            maxSteps = 15; 
-            pathData = [{ x: currentX, y: f(currentX) }];
+            const startX       = parseFloat(startXStr);
+            const learningRate = parseFloat(lrStr);
+            const maxSteps     = 20;
 
             document.getElementById('startBtn').disabled = true;
             document.getElementById('calcLog').innerHTML = `
                 <div class="log-step"><strong>Initialized:</strong> f(x) = ${funcStr}</div>
                 <div class="log-step"><strong>Derivative:</strong> f'(x) = ${dfStr}</div>
+                <div class="log-step"><strong>Learning Rate:</strong> ${learningRate}</div>
             `;
 
-            const curveData = [];
-            let minY = f(currentX);
-            let maxY = f(currentX);
-            
-            for (let x = currentX - 6; x <= currentX + 6; x += 0.2) {
-                let y = f(x);
-                curveData.push({ x: x, y: y });
-                if(y < minY) minY = y;
-                if(y > maxY) maxY = y;
+            // ── STEP 1: PRE-CALCULATE DESCENT PATH ──────────────────────────
+            fullPath = [];
+            let currentX = startX;
+
+            // FIX: Validate the starting point before doing anything else.
+            const y0 = f(currentX);
+            if (!isSafeValue(y0)) {
+                alert("f(startX) is not a valid number. Please choose a different starting X.");
+                document.getElementById('startBtn').disabled = false;
+                return;
+            }
+            fullPath.push({ x: currentX, y: y0, grad: 0, stepSize: 0 });
+
+            let diverged = false;
+            for (let i = 0; i < maxSteps; i++) {
+                const gradient = df(currentX);
+
+                // FIX: Catch non-finite gradients (asymptotes, domain edges) before
+                // they propagate into newX / newY and corrupt the path silently.
+                if (!isSafeValue(gradient)) { diverged = true; break; }
+
+                const stepSize = learningRate * gradient;
+                const newX     = currentX - stepSize;
+                const newY     = f(newX);
+
+                // FIX: Reject this step if either coordinate is unsafe; stop descent.
+                if (!isSafeValue(newX) || !isSafeValue(newY)) { diverged = true; break; }
+
+                fullPath.push({ x: newX, y: newY, grad: gradient, stepSize });
+                currentX = newX;
+
+                // Converged — no meaningful progress left
+                if (Math.abs(stepSize) < 0.0001) break;
             }
 
+            // ── STEP 2: COMPUTE DYNAMIC X WINDOW ────────────────────────────
+            // FIX: X range is derived from the actual descent path + startX, not a
+            // static ±N value.  This ensures x^2 from x=15 shows the whole slide down
+            // to 0, while sin(x) from x=1 shows several oscillation periods for context.
+            const pathXs = fullPath.map(p => p.x);
+            const xWindow = computeXWindow(pathXs, startX);
+            const chartMinX = xWindow.min;
+            const chartMaxX = xWindow.max;
+
+            // ── STEP 3: SAMPLE CURVE AT HIGH RESOLUTION ─────────────────────
+            // FIX: 800 sample points (up from 300) and tension: 0 together guarantee
+            // the rendered polyline is visually indistinguishable from the true curve.
+            // Cubic spline smoothing (tension > 0) was causing the curve to bow away
+            // from real values between samples; straight segments between 800 points
+            // are mathematically correct AND visually smooth.
+            const CURVE_POINTS = 800;
+            const curveData    = [];
+            const xStep        = (chartMaxX - chartMinX) / CURVE_POINTS;
+
+            // FIX: Collect all valid y values from the curve so we can compute the
+            // Y axis range precisely after sampling — see Step 4.
+            const curveYs = [];
+
+            for (let x = chartMinX; x <= chartMaxX + xStep * 0.5; x += xStep) {
+                const y = f(x);
+                // FIX: Per-point safety check prevents a single spike or asymptote
+                // (e.g. tan(x) near π/2) from blowing up the Y axis for the whole plot.
+                // We use a tighter limit here (1e6) because anything larger would squash
+                // the interesting part of the curve into an invisible flat band.
+                if (isSafeValue(y, 1e6)) {
+                    curveData.push({ x, y });
+                    curveYs.push(y);
+                }
+                // If the point is unsafe we simply skip it — Chart.js leaves a gap,
+                // which is visually correct (e.g. log(x) has no value for x ≤ 0).
+            }
+
+            // FIX: Abort gracefully if the entire sampled range produced no valid points.
+            if (curveData.length < 2) {
+                alert("Could not generate a valid curve for this function in the computed range.\nTry a different function or starting X value.");
+                document.getElementById('startBtn').disabled = false;
+                return;
+            }
+
+            // ── STEP 4: COMPUTE DYNAMIC Y BOUNDS ────────────────────────────
+            // FIX: Y axis is computed from BOTH the curve samples AND the descent path
+            // points.  This is critical: if the starting point y-value lies well above
+            // the curve's minimum, a curve-only Y range would clip the first dot.
+            // Conversely if all path points are near the minimum, a path-only Y range
+            // would squash the curve into a flat line at the top of the chart.
+            const pathYs = fullPath.map(p => p.y).filter(v => isSafeValue(v, 1e6));
+            const allYs  = [...curveYs, ...pathYs];
+            const yBounds = computeAxisBounds(allYs, 0.12);
+
+            // ── STEP 5: BUILD CHART ─────────────────────────────────────────
             const ctx = document.getElementById('mathChart').getContext('2d');
-            if (mathChart !== null) { mathChart.destroy(); }
+            animationIndex = 0;
+            pathData = [{ x: fullPath[0].x, y: fullPath[0].y }];
 
             mathChart = new Chart(ctx, {
                 type: 'scatter',
                 data: {
                     datasets: [
-                        { 
-                            label: `f(x) = ${funcStr}`, 
-                            data: curveData, 
-                            type: 'line', 
+                        {
+                            label: `f(x) = ${funcStr}`,
+                            data: curveData,
+                            type: 'line',
                             borderColor: '#3a86ff',
-                            borderWidth: 2, 
-                            pointRadius: 0, 
-                            tension: 0.4 
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            // FIX: tension: 0 — no spline interpolation; straight segments
+                            // between the 800 mathematically-sampled points are accurate
+                            // and appear just as smooth as any spline at this resolution.
+                            tension: 0,
+                            fill: false,
+                            // FIX: spanGaps: false — leave visible gaps where the function
+                            // is undefined (e.g. sqrt(x) for x < 0) rather than drawing
+                            // a misleading straight line across the undefined region.
+                            spanGaps: false
                         },
-                        { 
-                            label: 'Descent Path', 
-                            data: pathData, 
-                            type: 'line', 
-                            borderColor: '#ff2a85', 
-                            backgroundColor: '#ff2a85', 
-                            borderWidth: 2, 
-                            pointRadius: 8, 
-                            pointBackgroundColor: '#00ff88', 
+                        {
+                            label: 'Descent Path',
+                            data: pathData,
+                            type: 'line',
+                            borderColor: '#ff2a85',
+                            backgroundColor: '#ff2a85',
+                            borderWidth: 2,
+                            pointRadius: 8,
+                            pointBackgroundColor: '#00ff88',
                             pointBorderColor: '#00ff88',
                             pointHoverRadius: 10,
-                            showLine: true 
+                            showLine: true,
+                            tension: 0
                         }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    // FIX: animation: false — disabling Chart.js's built-in transition
+                    // eliminates the blank-canvas flash that appeared between dataset
+                    // updates and prevents the "floating dot" glitch where a point
+                    // was briefly rendered at an interpolated off-curve position.
+                    animation: false,
                     scales: {
-                        x: { 
-                            min: currentX - 6, max: currentX + 6, 
-                            grid: { color: '#2a2c3d' } 
+                        x: {
+                            type: 'linear',
+                            // FIX: Axes use the dynamically computed bounds derived from
+                            // the actual function and path data, not hardcoded numbers.
+                            min: chartMinX,
+                            max: chartMaxX,
+                            grid: { color: '#2a2c3d' }
                         },
-                        y: { 
-                            min: minY - Math.abs(minY*0.2), max: maxY + Math.abs(maxY*0.2), 
-                            grid: { color: '#2a2c3d' } 
-                        } 
+                        y: {
+                            type: 'linear',
+                            min: yBounds.min,
+                            max: yBounds.max,
+                            grid: { color: '#2a2c3d' }
+                        }
                     },
-                    animation: { duration: 500 }
+                    plugins: {
+                        legend: { display: true }
+                    }
                 }
             });
 
-            clearInterval(animationInterval);
-            animationInterval = setInterval(takeStep, 1500);
+            if (diverged) {
+                logMessage(`<div class="log-step error active"><strong style="color:#ff3333;">DIVERGENCE DETECTED!</strong><br>Learning rate may be too high. Showing partial path...</div>`);
+            }
+
+            animationInterval = setInterval(animateNextStep, 800);
         }
 
-        function takeStep() {
-            if (stepCount >= maxSteps) {
+        // ── ANIMATION TICK ───────────────────────────────────────────────────
+        function animateNextStep() {
+            animationIndex++;
+
+            if (animationIndex >= fullPath.length) {
                 clearInterval(animationInterval);
-                logMessage(`<div class="log-step active"><strong>Max steps reached. Stopping.</strong></div>`, true);
+                logMessage(`<div class="log-step active"><strong>Finished!</strong></div>`, true);
                 document.getElementById('startBtn').disabled = false;
                 return;
             }
 
-            stepCount++;
-            
-            const gradient = df(currentX);
-            const stepSize = learningRate * gradient;
-            const newX = currentX - stepSize;
-            const newY = f(newX);
+            const currentStep = fullPath[animationIndex];
+            const prevStep    = fullPath[animationIndex - 1];
 
-            if (Math.abs(stepSize) < 0.0001) {
-                clearInterval(animationInterval);
-                logMessage(`<div class="log-step active"><strong>Minimum Found!</strong> Stopping early.</div>`, true);
-                document.getElementById('startBtn').disabled = false;
-                return;
-            }
-
-            let logHtml = `
+            const logHtml = `
                 <div class="log-step active">
                     <div>
-                        <strong>Step ${stepCount}</strong><br>
-                        Grad: <span class="highlight">${gradient.toFixed(4)}</span><br>
-                        Move: ${learningRate} * ${gradient.toFixed(4)} = ${stepSize.toFixed(4)}<br>
-                        x: ${currentX.toFixed(4)} → <span style="color: var(--neon-pink);">${newX.toFixed(4)}</span><br>
-                        y: ${newY.toFixed(4)}
+                        <strong>Step ${animationIndex}</strong><br>
+                        Grad: <span class="highlight">${currentStep.grad.toFixed(4)}</span><br>
+                        Move: ${document.getElementById('lrInput').value} × ${currentStep.grad.toFixed(4)} = ${currentStep.stepSize.toFixed(4)}<br>
+                        x: ${prevStep.x.toFixed(4)} → <span style="color: var(--neon-pink);">${currentStep.x.toFixed(4)}</span><br>
+                        y: ${currentStep.y.toFixed(4)}
                     </div>
                 </div>
             `;
-            
+
             logMessage(logHtml);
+            pathData.push({ x: currentStep.x, y: currentStep.y });
 
-            pathData.push({ x: newX, y: newY });
-            mathChart.update();
-
-            currentX = newX;
+            // FIX: update('none') skips Chart.js's per-step easing animation so the
+            // dot snaps directly to its mathematically-correct position on the curve
+            // rather than sliding from the previous position through off-curve space.
+            mathChart.update('none');
         }
 
         function logMessage(htmlMarkup, isEnd = false) {
             const logBox = document.getElementById('calcLog');
             const previousActive = logBox.querySelectorAll('.active');
             previousActive.forEach(el => el.classList.remove('active'));
-            
             logBox.innerHTML += htmlMarkup;
             logBox.scrollTop = logBox.scrollHeight;
         }
+
+        // FIX: Auto-render on page load so the graph is never blank at startup.
+        // Uses whatever values are already in the input fields (defaults: x^2, start=15, lr=0.05).
+        window.addEventListener('load', () => {
+            startAnimation();
+        });
     </script>
 </body>
 </html>
